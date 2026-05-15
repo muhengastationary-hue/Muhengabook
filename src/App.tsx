@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ArrowDownCircle,
   ArrowLeft,
@@ -78,11 +78,14 @@ class AppErrorBoundary extends React.Component<
 }
 
 const AppContent = () => {
+  const INACTIVITY_TIMEOUT_MS = 5 * 60 * 1000;
   const [activeTab, setActiveTab] = useState('dashboard');
   const { isLoading, pin, biometricEnabled, authenticateBiometric, showToast, business, currentRole } = useApp();
   const { user, login, loading: authLoading, isFirebaseReady, authError } = useAuth();
   const [isAuthorized, setIsAuthorized] = useState(false);
   const [pinInput, setPinInput] = useState('');
+  const inactivityTimerRef = useRef<number | null>(null);
+  const lockEnabled = Boolean(pin || biometricEnabled);
 
   useEffect(() => {
     if (user) {
@@ -123,6 +126,59 @@ const AppContent = () => {
       window.removeEventListener('beforeunload', handleVisibilityChange);
     };
   }, [user]);
+
+  useEffect(() => {
+    setPinInput('');
+    setIsAuthorized(!user || !lockEnabled);
+  }, [user?.uid, lockEnabled]);
+
+  useEffect(() => {
+    if (!user || !lockEnabled || !isAuthorized) {
+      if (inactivityTimerRef.current) {
+        window.clearTimeout(inactivityTimerRef.current);
+        inactivityTimerRef.current = null;
+      }
+      return;
+    }
+
+    const relock = () => {
+      setPinInput('');
+      setIsAuthorized(false);
+      showToast('Session locked after 5 minutes of inactivity.', 'info');
+    };
+
+    const resetInactivityTimer = () => {
+      if (inactivityTimerRef.current) {
+        window.clearTimeout(inactivityTimerRef.current);
+      }
+      inactivityTimerRef.current = window.setTimeout(relock, INACTIVITY_TIMEOUT_MS);
+    };
+
+    const activityEvents: Array<keyof WindowEventMap> = ['pointerdown', 'pointermove', 'keydown', 'scroll', 'touchstart', 'click'];
+    activityEvents.forEach((eventName) => {
+      window.addEventListener(eventName, resetInactivityTimer, { passive: true });
+    });
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        resetInactivityTimer();
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    resetInactivityTimer();
+
+    return () => {
+      if (inactivityTimerRef.current) {
+        window.clearTimeout(inactivityTimerRef.current);
+        inactivityTimerRef.current = null;
+      }
+      activityEvents.forEach((eventName) => {
+        window.removeEventListener(eventName, resetInactivityTimer);
+      });
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  }, [INACTIVITY_TIMEOUT_MS, isAuthorized, lockEnabled, showToast, user]);
 
   if (isLoading || authLoading) {
     return (
@@ -234,7 +290,7 @@ const AppContent = () => {
     );
   }
 
-  if (pin && !isAuthorized) {
+  if (lockEnabled && !isAuthorized) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-slate-50 p-6">
         <div className="w-full max-w-md space-y-8 rounded-[34px] border border-white/85 bg-white p-8 text-center shadow-[0_24px_70px_rgba(15,23,42,0.08)]">
@@ -243,7 +299,11 @@ const AppContent = () => {
               <SettingsIcon className="h-10 w-10" />
             </div>
             <h2 className="text-3xl font-black tracking-tight text-secondary">Unlock MuhengaBook</h2>
-            <p className="text-sm leading-6 text-slate-500">Enter your 4-digit PIN to continue to your business workspace.</p>
+            <p className="text-sm leading-6 text-slate-500">
+              {pin
+                ? 'Enter your 4-digit PIN or use biometrics to continue to your business workspace.'
+                : 'Use biometrics to continue to your business workspace.'}
+            </p>
           </div>
 
           <div className="rounded-[26px] border border-slate-200 bg-slate-50 px-5 py-4 text-left">
@@ -252,45 +312,56 @@ const AppContent = () => {
             <p className="mt-1 text-xs font-bold uppercase tracking-[0.18em] text-teal-600">{currentRole}</p>
           </div>
 
-          <div className="flex justify-center space-x-6">
-            {[0, 1, 2, 3].map((i) => (
-              <div
-                key={i}
-                className={cn(
-                  'h-3 w-3 rounded-full border-2 transition-all duration-300',
-                  pinInput.length > i ? 'scale-125 border-primary bg-primary' : 'border-slate-200',
-                )}
-              ></div>
-            ))}
-          </div>
+          {pin && (
+            <>
+              <div className="flex justify-center space-x-6">
+                {[0, 1, 2, 3].map((i) => (
+                  <div
+                    key={i}
+                    className={cn(
+                      'h-3 w-3 rounded-full border-2 transition-all duration-300',
+                      pinInput.length > i ? 'scale-125 border-primary bg-primary' : 'border-slate-200',
+                    )}
+                  ></div>
+                ))}
+              </div>
 
-          <div className="grid grid-cols-3 gap-4">
-            {[1, 2, 3, 4, 5, 6, 7, 8, 9, 'C', 0, 'DEL'].map((val) => (
-              <button
-                key={val}
-                onClick={() => {
-                  if (val === 'C') {
-                    setPinInput('');
-                  } else if (val === 'DEL') {
-                    setPinInput(pinInput.slice(0, -1));
-                  } else if (typeof val === 'number') {
-                    const newPin = pinInput + val;
-                    if (newPin.length <= 4) setPinInput(newPin);
-                    if (newPin === pin) setIsAuthorized(true);
-                  }
-                }}
-                className="flex h-14 items-center justify-center rounded-2xl border border-slate-200 bg-white text-xl font-black text-secondary shadow-sm transition-all active:scale-95 active:bg-slate-50"
-              >
-                {val}
-              </button>
-            ))}
-          </div>
+              <div className="grid grid-cols-3 gap-4">
+                {[1, 2, 3, 4, 5, 6, 7, 8, 9, 'C', 0, 'DEL'].map((val) => (
+                  <button
+                    key={val}
+                    onClick={() => {
+                      if (val === 'C') {
+                        setPinInput('');
+                      } else if (val === 'DEL') {
+                        setPinInput(pinInput.slice(0, -1));
+                      } else if (typeof val === 'number') {
+                        const newPin = pinInput + val;
+                        if (newPin.length <= 4) setPinInput(newPin);
+                        if (newPin === pin) {
+                          setPinInput('');
+                          setIsAuthorized(true);
+                        } else if (newPin.length === 4) {
+                          showToast('PIN si sahihi. Jaribu tena.', 'error');
+                          setPinInput('');
+                        }
+                      }
+                    }}
+                    className="flex h-14 items-center justify-center rounded-2xl border border-slate-200 bg-white text-xl font-black text-secondary shadow-sm transition-all active:scale-95 active:bg-slate-50"
+                  >
+                    {val}
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
           {biometricEnabled && (
             <button
               type="button"
               onClick={async () => {
                 const unlocked = await authenticateBiometric();
                 if (unlocked) {
+                  setPinInput('');
                   setIsAuthorized(true);
                 } else {
                   showToast('Biometric unlock failed on this device/browser.', 'error');
