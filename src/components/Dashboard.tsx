@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   ArrowDownCircle,
@@ -31,6 +31,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ setActiveTab }) => {
   const { business, can, currentRole, showToast, requestPrompt } = useApp();
   const [showGuide, setShowGuide] = useState(true);
   const [cashflowRange, setCashflowRange] = useState<'daily' | 'weekly' | 'monthly'>('monthly');
+  const [loadingGuardExpired, setLoadingGuardExpired] = useState(false);
 
   const today = new Date();
   const todayStart = startOfDay(today).getTime();
@@ -59,8 +60,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ setActiveTab }) => {
   const customers = customersQuery || [];
   const suppliers = suppliersQuery || [];
   const cashSessions = cashSessionsQuery || [];
-  const isDashboardLoading =
-    !business ||
+  const hasPendingDashboardQueries =
     [
       salesQuery,
       expensesQuery,
@@ -73,6 +73,22 @@ export const Dashboard: React.FC<DashboardProps> = ({ setActiveTab }) => {
       suppliersQuery,
       cashSessionsQuery,
     ].some((entry) => entry === undefined);
+
+  useEffect(() => {
+    if (!hasPendingDashboardQueries) {
+      setLoadingGuardExpired(false);
+      return;
+    }
+
+    const timeoutId = window.setTimeout(() => {
+      console.warn('Dashboard queries are taking too long; rendering fallback state instead of endless loading.');
+      setLoadingGuardExpired(true);
+    }, 4000);
+
+    return () => window.clearTimeout(timeoutId);
+  }, [hasPendingDashboardQueries]);
+
+  const isDashboardLoading = hasPendingDashboardQueries && !loadingGuardExpired;
 
   const todaySales = sales.filter((sale) => sale.date >= todayStart && sale.date <= todayEnd);
   const todayExpenses = expenses.filter((expense) => expense.date >= todayStart && expense.date <= todayEnd);

@@ -49,6 +49,31 @@ const PIN_KEY = 'muhenga_pin';
 const THEME_KEY = 'muhenga_theme';
 const BIOMETRIC_KEY = 'muhenga_biometric_credential';
 
+const safeStorageGet = (key: string) => {
+  try {
+    return window.localStorage.getItem(key);
+  } catch (error) {
+    console.warn(`Failed to read localStorage key "${key}"`, error);
+    return null;
+  }
+};
+
+const safeStorageSet = (key: string, value: string) => {
+  try {
+    window.localStorage.setItem(key, value);
+  } catch (error) {
+    console.warn(`Failed to write localStorage key "${key}"`, error);
+  }
+};
+
+const safeStorageRemove = (key: string) => {
+  try {
+    window.localStorage.removeItem(key);
+  } catch (error) {
+    console.warn(`Failed to remove localStorage key "${key}"`, error);
+  }
+};
+
 type ToastTone = 'success' | 'error' | 'info';
 
 interface ToastItem {
@@ -88,11 +113,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [business, setBusiness] = useState<Business | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [language, setLanguage] = useState(i18n.language);
-  const [pin, setPin] = useState<string | null>(localStorage.getItem(PIN_KEY));
-  const [theme, setThemeState] = useState<ThemeMode>((localStorage.getItem(THEME_KEY) as ThemeMode) || 'light');
-  const [biometricEnabled, setBiometricEnabled] = useState<boolean>(Boolean(localStorage.getItem(BIOMETRIC_KEY)));
+  const [pin, setPin] = useState<string | null>(() => safeStorageGet(PIN_KEY));
+  const [theme, setThemeState] = useState<ThemeMode>(() => (safeStorageGet(THEME_KEY) as ThemeMode) || 'light');
+  const [biometricEnabled, setBiometricEnabled] = useState<boolean>(() => Boolean(safeStorageGet(BIOMETRIC_KEY)));
   const [activeBusinessId, setActiveBusinessId] = useState<number | null>(() => {
-    const stored = localStorage.getItem(ACTIVE_BUSINESS_KEY);
+    const stored = safeStorageGet(ACTIVE_BUSINESS_KEY);
     return stored ? Number(stored) : null;
   });
   const [toasts, setToasts] = useState<ToastItem[]>([]);
@@ -154,7 +179,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', theme === 'dark');
-    localStorage.setItem(THEME_KEY, theme);
+    safeStorageSet(THEME_KEY, theme);
   }, [theme]);
 
   useEffect(() => {
@@ -167,13 +192,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
       if (nextBusiness?.id && nextBusiness.id !== activeBusinessId) {
         setActiveBusinessId(nextBusiness.id);
-        localStorage.setItem(ACTIVE_BUSINESS_KEY, String(nextBusiness.id));
+        safeStorageSet(ACTIVE_BUSINESS_KEY, String(nextBusiness.id));
       }
     } else {
       setBusiness(null);
       if (activeBusinessId !== null) {
         setActiveBusinessId(null);
-        localStorage.removeItem(ACTIVE_BUSINESS_KEY);
+        safeStorageRemove(ACTIVE_BUSINESS_KEY);
       }
     }
 
@@ -239,7 +264,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const handleSwitchBusiness = (businessId: number) => {
     setActiveBusinessId(businessId);
-    localStorage.setItem(ACTIVE_BUSINESS_KEY, String(businessId));
+    safeStorageSet(ACTIVE_BUSINESS_KEY, String(businessId));
   };
 
   const handleCreateBusiness = async (data: Omit<Business, 'id' | 'updatedAt'>) => {
@@ -307,7 +332,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         return false;
       }
 
-      localStorage.setItem(BIOMETRIC_KEY, toBase64Url(credential.rawId));
+      safeStorageSet(BIOMETRIC_KEY, toBase64Url(credential.rawId));
       setBiometricEnabled(true);
       return true;
     } catch (error) {
@@ -317,12 +342,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const handleDisableBiometric = () => {
-    localStorage.removeItem(BIOMETRIC_KEY);
+    safeStorageRemove(BIOMETRIC_KEY);
     setBiometricEnabled(false);
   };
 
   const handleAuthenticateBiometric = async () => {
-    const storedCredential = localStorage.getItem(BIOMETRIC_KEY);
+    const storedCredential = safeStorageGet(BIOMETRIC_KEY);
     if (!storedCredential || !window.isSecureContext || !('credentials' in navigator)) {
       return false;
     }
@@ -356,8 +381,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const handleSetPin = (p: string | null) => {
-    if (p) localStorage.setItem(PIN_KEY, p);
-    else localStorage.removeItem(PIN_KEY);
+    if (p) safeStorageSet(PIN_KEY, p);
+    else safeStorageRemove(PIN_KEY);
     setPin(p);
   };
 

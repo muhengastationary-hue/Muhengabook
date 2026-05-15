@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { AlertCircle, ChevronLeft, ChevronRight, Edit3, Filter, Package, Plus, Search, Settings2, SlidersHorizontal, Trash2 } from 'lucide-react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, Product, StockMovementReason } from '../db';
@@ -43,6 +43,7 @@ export const Inventory: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'stock' | 'additional'>('stock');
   const [unitPickerOpen, setUnitPickerOpen] = useState(false);
   const [unitSearch, setUnitSearch] = useState('');
+  const [loadingGuardExpired, setLoadingGuardExpired] = useState(false);
   const [form, setForm] = useState(defaultProductForm);
   const [restockForm, setRestockForm] = useState({
     supplierId: '',
@@ -72,7 +73,24 @@ export const Inventory: React.FC = () => {
   const products = productsQuery || [];
   const suppliers = suppliersQuery || [];
   const stockMovements = stockMovementsQuery || [];
-  const isInventoryLoading = !business || productsQuery === undefined || suppliersQuery === undefined || stockMovementsQuery === undefined;
+  const hasPendingInventoryQueries =
+    productsQuery === undefined || suppliersQuery === undefined || stockMovementsQuery === undefined;
+
+  useEffect(() => {
+    if (!hasPendingInventoryQueries) {
+      setLoadingGuardExpired(false);
+      return;
+    }
+
+    const timeoutId = window.setTimeout(() => {
+      console.warn('Inventory queries are taking too long; rendering fallback state instead of endless loading.');
+      setLoadingGuardExpired(true);
+    }, 4000);
+
+    return () => window.clearTimeout(timeoutId);
+  }, [hasPendingInventoryQueries]);
+
+  const isInventoryLoading = hasPendingInventoryQueries && !loadingGuardExpired;
 
   const filteredProducts = useMemo(() => {
     return products.filter((product) => {

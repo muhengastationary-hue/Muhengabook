@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Plus, Search, ShoppingCart, CreditCard, Banknote, X, Trash2, Printer, Share2, CalendarDays, CircleHelp, RefreshCcw, Pencil, RotateCcw, Wallet2, Settings2, ScanLine } from 'lucide-react';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -46,6 +46,7 @@ export const Sales: React.FC = () => {
   const [returningSale, setReturningSale] = useState<Sale | null>(null);
   const [saleReturnQuantities, setSaleReturnQuantities] = useState<Record<number, number>>({});
   const [saleReturnReason, setSaleReturnReason] = useState('');
+  const [loadingGuardExpired, setLoadingGuardExpired] = useState(false);
   const productsSectionRef = useRef<HTMLDivElement | null>(null);
 
   const salesQuery = useLiveQuery(
@@ -84,11 +85,26 @@ export const Sales: React.FC = () => {
   const saleReturns = saleReturnsQuery || [];
   const availableProducts = availableProductsQuery || [];
   const customers = customersQuery || [];
-  const isSalesLoading =
-    !business ||
+  const hasPendingSalesQueries =
     [salesQuery, expensesQuery, paymentInsQuery, heldCartsQuery, saleReturnsQuery, availableProductsQuery, customersQuery].some(
       (entry) => entry === undefined,
     );
+
+  useEffect(() => {
+    if (!hasPendingSalesQueries) {
+      setLoadingGuardExpired(false);
+      return;
+    }
+
+    const timeoutId = window.setTimeout(() => {
+      console.warn('Sales queries are taking too long; rendering fallback state instead of endless loading.');
+      setLoadingGuardExpired(true);
+    }, 4000);
+
+    return () => window.clearTimeout(timeoutId);
+  }, [hasPendingSalesQueries]);
+
+  const isSalesLoading = hasPendingSalesQueries && !loadingGuardExpired;
   const products = useMemo(() => {
     const term = searchTerm.trim().toLowerCase();
     if (!term) return availableProducts.slice(0, 12);
