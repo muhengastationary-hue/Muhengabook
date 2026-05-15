@@ -1,0 +1,12 @@
+{
+  "name": "MuhengaBook",
+  "description": "MuhengaBook is a mobile-first business management and bookkeeping application designed for small shop owners in Tanzania, featuring offline-first sales, inventory, and expense tracking with secure cloud sync.",
+  "requestFramePermissions": [
+    "camera",
+    "microphone",
+    "geolocation"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

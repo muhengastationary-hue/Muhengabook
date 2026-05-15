@@ -1,0 +1,109 @@
+{
+  "entities": {
+    "Business": {
+      "title": "Business",
+      "description": "Details about the user's business",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "logo": { "type": "string" },
+        "phone": { "type": "string" },
+        "address": { "type": "string" },
+        "currency": { "type": "string" },
+        "ownerEmail": { "type": "string" },
+        "updatedAt": { "type": "number" }
+      },
+      "required": ["name", "phone", "address", "currency", "ownerEmail", "updatedAt"]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "Inventory product details",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "category": { "type": "string" },
+        "buyingPrice": { "type": "number" },
+        "sellingPrice": { "type": "number" },
+        "wholesalePrice": { "type": "number" },
+        "stockQuantity": { "type": "number" },
+        "lowStockAlert": { "type": "number" },
+        "updatedAt": { "type": "number" }
+      },
+      "required": ["name", "category", "buyingPrice", "sellingPrice", "wholesalePrice", "stockQuantity", "lowStockAlert", "updatedAt"]
+    },
+    "Sale": {
+      "title": "Sale",
+      "description": "Transaction record",
+      "type": "object",
+      "properties": {
+        "customerId": { "type": "string" },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "productId": { "type": "string" },
+              "name": { "type": "string" },
+              "quantity": { "type": "number" },
+              "price": { "type": "number" }
+            }
+          }
+        },
+        "totalAmount": { "type": "number" },
+        "amountPaid": { "type": "number" },
+        "paymentType": { "type": "string", "enum": ["cash", "credit"] },
+        "date": { "type": "number" },
+        "updatedAt": { "type": "number" }
+      },
+      "required": ["items", "totalAmount", "amountPaid", "paymentType", "date", "updatedAt"]
+    },
+    "Expense": {
+      "title": "Expense",
+      "description": "Business expense record",
+      "type": "object",
+      "properties": {
+        "category": { "type": "string" },
+        "amount": { "type": "number" },
+        "date": { "type": "number" },
+        "note": { "type": "string" },
+        "billPhoto": { "type": "string" },
+        "updatedAt": { "type": "number" }
+      },
+      "required": ["category", "amount", "date", "updatedAt"]
+    },
+    "Customer": {
+      "title": "Customer",
+      "description": "Customer contact and balance",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "phone": { "type": "string" },
+        "balance": { "type": "number" },
+        "updatedAt": { "type": "number" }
+      },
+      "required": ["name", "phone", "balance", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/business": {
+      "schema": "Business",
+      "description": "Singleton-like collection for user's business info"
+    },
+    "/users/{userId}/products": {
+      "schema": "Product",
+      "description": "Inventory products owned by the user"
+    },
+    "/users/{userId}/sales": {
+      "schema": "Sale",
+      "description": "Sales records for the user"
+    },
+    "/users/{userId}/expenses": {
+      "schema": "Expense",
+      "description": "Expense records for the user"
+    },
+    "/users/{userId}/customers": {
+      "schema": "Customer",
+      "description": "Customer records for the user"
+    }
+  }
+}

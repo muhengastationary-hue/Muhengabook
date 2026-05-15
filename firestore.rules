@@ -1,0 +1,118 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Global helpers
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // Validation Blueprints
+    function isValidBusiness(data) {
+      return data.name is string && data.name.size() <= 100 &&
+             data.phone is string && data.phone.size() <= 20 &&
+             data.address is string && data.address.size() <= 200 &&
+             data.currency is string && data.currency.size() <= 10 &&
+             data.ownerEmail is string && data.ownerEmail.size() <= 100 &&
+             data.updatedAt is number;
+    }
+
+    function isValidProduct(data) {
+      return data.name is string && data.name.size() <= 100 &&
+             data.category is string && data.category.size() <= 50 &&
+             data.buyingPrice is number && data.buyingPrice >= 0 &&
+             data.sellingPrice is number && data.sellingPrice >= 0 &&
+             data.wholesalePrice is number && data.wholesalePrice >= 0 &&
+             data.stockQuantity is number &&
+             data.lowStockAlert is number &&
+             data.updatedAt is number;
+    }
+
+    function isValidSale(data) {
+      return data.items is list && data.items.size() > 0 &&
+             data.totalAmount is number && data.totalAmount >= 0 &&
+             data.amountPaid is number && data.amountPaid >= 0 &&
+             data.paymentType in ['cash', 'credit'] &&
+             data.date is number &&
+             data.updatedAt is number;
+    }
+
+    function isValidExpense(data) {
+      return data.category is string && data.category.size() <= 50 &&
+             data.amount is number && data.amount >= 0 &&
+             data.date is number &&
+             data.updatedAt is number;
+    }
+
+    function isValidCustomer(data) {
+      return data.name is string && data.name.size() <= 100 &&
+             data.phone is string && data.phone.size() <= 20 &&
+             data.balance is number &&
+             data.updatedAt is number;
+    }
+
+    // User path
+    match /users/{userId} {
+      allow read: if isOwner(userId);
+      
+      match /business/{businessId} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidBusiness(incoming()) && isValidId(businessId);
+        allow update: if isOwner(userId) && isValidBusiness(incoming()) && 
+                      incoming().diff(existing()).affectedKeys().hasOnly(['name', 'logo', 'phone', 'address', 'currency', 'ownerEmail', 'updatedAt']);
+      }
+
+      match /products/{productId} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidProduct(incoming()) && isValidId(productId);
+        allow update: if isOwner(userId) && isValidProduct(incoming()) && 
+                      incoming().diff(existing()).affectedKeys().hasOnly(['name', 'category', 'buyingPrice', 'sellingPrice', 'wholesalePrice', 'stockQuantity', 'lowStockAlert', 'updatedAt']);
+        allow delete: if isOwner(userId);
+      }
+
+      match /sales/{saleId} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidSale(incoming()) && isValidId(saleId);
+        allow update: if isOwner(userId) && isValidSale(incoming()) &&
+                      incoming().diff(existing()).affectedKeys().hasOnly(['customerId', 'items', 'totalAmount', 'amountPaid', 'paymentType', 'date', 'updatedAt']);
+        allow delete: if isOwner(userId);
+      }
+
+      match /expenses/{expenseId} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidExpense(incoming()) && isValidId(expenseId);
+        allow update: if isOwner(userId) && isValidExpense(incoming()) &&
+                      incoming().diff(existing()).affectedKeys().hasOnly(['category', 'amount', 'date', 'note', 'billPhoto', 'updatedAt']);
+        allow delete: if isOwner(userId);
+      }
+
+      match /customers/{customerId} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidCustomer(incoming()) && isValidId(customerId);
+        allow update: if isOwner(userId) && isValidCustomer(incoming()) &&
+                      incoming().diff(existing()).affectedKeys().hasOnly(['name', 'phone', 'balance', 'updatedAt']);
+        allow delete: if isOwner(userId);
+      }
+    }
+  }
+}

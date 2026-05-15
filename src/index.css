@@ -1,0 +1,136 @@
+@import "tailwindcss";
+
+@theme {
+  --color-primary: #14b8a6; /* Teal-500 */
+  --color-secondary: #0f172a; /* Slate-900 */
+  --color-accent: #f59e0b; /* Amber */
+  --color-background: #f8fafc;
+  --color-foreground: #1e293b;
+  
+  --font-sans: "Manrope", "Segoe UI", sans-serif;
+}
+
+@layer base {
+  html {
+    background:
+      radial-gradient(circle at top left, rgba(20, 184, 166, 0.12), transparent 24%),
+      radial-gradient(circle at top right, rgba(15, 23, 42, 0.05), transparent 22%),
+      linear-gradient(180deg, #f8fbfd 0%, #eef4f7 100%);
+  }
+
+  body {
+    @apply bg-background text-foreground antialiased;
+  }
+
+  button,
+  input,
+  select,
+  textarea {
+    @apply outline-none;
+  }
+}
+
+.dark html,
+.dark body {
+  background:
+    radial-gradient(circle at top left, rgba(45, 212, 191, 0.08), transparent 28%),
+    linear-gradient(180deg, #020617 0%, #0f172a 100%);
+}
+
+.dark body,
+.dark .text-slate-900,
+.dark .text-secondary {
+  color: #e2e8f0 !important;
+}
+
+.dark .card,
+.dark .bottom-nav,
+.dark header,
+.dark input,
+.dark select,
+.dark textarea {
+  background: rgba(15, 23, 42, 0.9) !important;
+  border-color: rgba(51, 65, 85, 0.9) !important;
+  color: #e2e8f0 !important;
+}
+
+.dark .text-slate-700,
+.dark .text-slate-800,
+.dark .text-slate-600,
+.dark .text-slate-500,
+.dark .text-slate-400 {
+  color: #cbd5e1 !important;
+}
+
+.dark .bg-white,
+.dark .bg-white\/85,
+.dark .bg-white\/90,
+.dark .bg-white\/92,
+.dark .bg-white\/96 {
+  background: rgba(15, 23, 42, 0.9) !important;
+}
+
+.dark .bg-slate-50,
+.dark .bg-slate-100,
+.dark .bg-slate-200\/50 {
+  background: rgba(30, 41, 59, 0.85) !important;
+}
+
+/* Bottom Navigation Styling */
+.bottom-nav {
+  @apply fixed bottom-3 left-3 right-3 h-16 rounded-[22px] border border-white/80 bg-white/94 backdrop-blur-xl flex items-center justify-around z-50 px-2 shadow-[0_20px_55px_rgba(15,23,42,0.14)];
+}
+
+.nav-item {
+  @apply flex min-w-14 flex-col items-center justify-center space-y-1 rounded-2xl px-2 py-2 text-slate-400 transition-all duration-200;
+}
+
+.nav-item.active {
+  @apply bg-teal-50 text-primary shadow-[0_10px_22px_rgba(20,184,166,0.16)];
+}
+
+.nav-item span {
+  @apply text-[10px] font-bold uppercase tracking-wider;
+}
+
+/* Card Styling */
+.card {
+  @apply rounded-[26px] border border-white/85 bg-white/92 p-5 shadow-[0_14px_35px_rgba(15,23,42,0.07)];
+}
+
+/* Action Button */
+.btn-primary {
+  @apply rounded-[20px] bg-secondary px-6 py-3.5 font-bold text-white flex items-center justify-center space-x-2 active:scale-[0.98] transition-all shadow-[0_18px_32px_rgba(15,23,42,0.18)];
+}
+
+.btn-secondary {
+  @apply rounded-[20px] border border-primary/20 bg-white text-primary font-bold py-3.5 px-6 flex items-center justify-center space-x-2 active:scale-[0.98] transition-all shadow-[0_8px_18px_rgba(15,23,42,0.04)];
+}
+
+.section-title {
+  @apply text-[11px] font-black uppercase tracking-[0.24em] text-slate-400;
+}
+
+.skeleton {
+  @apply relative overflow-hidden rounded-2xl bg-slate-100;
+}
+
+.skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.85), transparent);
+  animation: skeleton-shimmer 1.6s infinite;
+}
+
+@keyframes skeleton-shimmer {
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+/* Dashboard Stat Colors override or addition */
+.stat-teal { @apply text-teal-600 bg-teal-50 border-teal-100; }
+.stat-rose { @apply text-rose-600 bg-rose-50 border-rose-100; }
+.stat-blue { @apply text-blue-600 bg-blue-50 border-blue-100; }
