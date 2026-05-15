@@ -32,6 +32,51 @@ import { Settings } from './components/Settings';
 import { restoreFromCloud, syncToCloud } from './lib/syncService';
 import { cn } from './lib/utils';
 
+class AppErrorBoundary extends React.Component<
+  { children: React.ReactNode },
+  { hasError: boolean; message: string }
+> {
+  declare props: { children: React.ReactNode };
+  state = { hasError: false, message: '' };
+
+  static getDerivedStateFromError(error: Error) {
+    return { hasError: true, message: error.message || 'Unknown application error' };
+  }
+
+  componentDidCatch(error: Error, errorInfo: React.ErrorInfo) {
+    console.error('MuhengaBook runtime error:', error, errorInfo);
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="flex min-h-screen items-center justify-center bg-slate-50 p-6">
+          <div className="w-full max-w-lg rounded-[30px] border border-rose-200 bg-white p-8 shadow-[0_24px_70px_rgba(15,23,42,0.08)]">
+            <p className="text-[10px] font-black uppercase tracking-[0.24em] text-rose-600">Application Error</p>
+            <h1 className="mt-3 text-3xl font-black tracking-tight text-slate-900">MuhengaBook could not open correctly.</h1>
+            <p className="mt-3 text-sm leading-6 text-slate-600">
+              The app hit a startup error. Refresh the page once. If it still happens, open the browser console and share the first red error message.
+            </p>
+            <div className="mt-5 rounded-2xl border border-slate-200 bg-slate-50 p-4">
+              <p className="text-xs font-black uppercase tracking-[0.18em] text-slate-400">Error Details</p>
+              <p className="mt-2 break-words text-sm text-slate-700">{this.state.message}</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className="btn-primary mt-6 w-full"
+            >
+              Refresh App
+            </button>
+          </div>
+        </div>
+      );
+    }
+
+    return this.props.children;
+  }
+}
+
 const AppContent = () => {
   const [activeTab, setActiveTab] = useState('dashboard');
   const { isLoading, pin, biometricEnabled, authenticateBiometric, showToast, business, currentRole } = useApp();
@@ -431,10 +476,12 @@ const AppContent = () => {
 
 export default function App() {
   return (
-    <AuthProvider>
-      <AppProvider>
-        <AppContent />
-      </AppProvider>
-    </AuthProvider>
+    <AppErrorBoundary>
+      <AuthProvider>
+        <AppProvider>
+          <AppContent />
+        </AppProvider>
+      </AuthProvider>
+    </AppErrorBoundary>
   );
 }
